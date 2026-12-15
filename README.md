@@ -55,3 +55,52 @@ SDK 在验签通过后检查应答和回调的时间戳，默认允许与本机�
 - 图片上传（`upload`）为 multipart/form-data 请求，参与签名计算的仅为 `meta` 的 JSON 串。
 
 接口的使用方法可以参考 `src/test/java/com/douyinpay/api/indirectmerchant` 下的测试用例。
+
+## OkHttp 版本兼容
+
+SDK 默认依赖保持 OkHttp 4.10.0，Java 编译目标为 Java 8。已验证兼容 OkHttp 3.8.1、3.9.1、3.14.9 的初始化、业务请求、上传和自动证书下载/刷新；商户保留这些版本时，无需修改原初始化方式或传入自定义客户端。
+
+在商户 `pom.xml` 的 `project` 节点下增加以下配置；已有 `dependencyManagement` 时合并依赖项，原 SDK 安装依赖保持不变：
+
+```xml
+<dependencyManagement>
+    <dependencies>
+        <dependency>
+            <groupId>com.squareup.okhttp3</groupId>
+            <artifactId>okhttp</artifactId>
+            <version>3.8.1</version>
+        </dependency>
+    </dependencies>
+</dependencyManagement>
+```
+
+使用 3.9.1 或 3.14.9 时替换示例版本，通过 `mvn dependency:tree` 确认最终 OkHttp、Okio 版本。验证中 3.8.1、3.9.1 对应 Okio 1.13.0，3.14.9 对应 Okio 1.17.2。其他版本及与其他 SDK 共存的依赖组合需单独确认。
+
+## 可选代理配置
+
+使用[商户接入文档](https://pay.douyinpay.com/wiki/639fd757f4a57b0226bb2066/697711935103cd0539a38749)中的 `AutoRSAConfigBuilder` 初始化时，需要代理或自定义网络配置才增加以下代码；不需要时保留原示例。新增接口需使用包含本次改造的 SDK 版本。
+
+先在创建 `autoConfig` 之前构建网络客户端：
+
+```java
+import okhttp3.OkHttpClient;
+import java.net.InetSocketAddress;
+import java.net.Proxy;
+
+OkHttpClient networkClient = new OkHttpClient.Builder()
+        .proxy(new Proxy(Proxy.Type.HTTP,
+                new InetSocketAddress("proxy.example.com", 8080)))
+        .build();
+```
+
+然后在原构建链的 `.encryptKey(...)` 之后、`.build()` 之前增加一行，其他商户参数保持原样：
+
+```java
+        .encryptKey(ENCRYPT_KEY)
+        .okHttpClient(networkClient) // 新增：在 build 前配置
+        .build();
+```
+
+代理地址和端口替换为实际值。`build()` 会立即下载证书，业务请求、文件上传、首次证书下载及后台刷新均复用该网络配置。后续 `DefaultDouyinpayClient(autoConfig)`、`NotificationParser(autoConfig)` 的用法不变；按“商户号 + 算法”复用自动证书配置。
+
+连接、读取、写入超时默认分别为 3000、15000、15000 毫秒。SDK 非负配置覆盖自定义客户端超时，0 表示不设该项超时，负数保留客户端设置；需要保留时，在 `build()` 前将对应的 `connectTimeoutMs`、`readTimeoutMs`、`writeTimeoutMs` 设为 -1。
