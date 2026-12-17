@@ -111,7 +111,11 @@ public class DefaultDouyinpayClient implements DouyinpayClient {
         this.writeTimeout = globalConfig.getWriteTimeout();
         this.maxClockOffsetSeconds = globalConfig.getMaxClockOffsetSeconds();
 
-        defaultOkHttpClient = new DefaultHttpClientBuilder().readTimeoutMs(this.readTimeout).connectTimeoutMs(this.connectTimeout).writeTimeoutMs(this.writeTimeout).build();
+        defaultOkHttpClient = new DefaultHttpClientBuilder()
+                .okHttpClient(globalConfig.getOkHttpClient())
+                .readTimeoutMs(this.readTimeout)
+                .connectTimeoutMs(this.connectTimeout)
+                .writeTimeoutMs(this.writeTimeout).build();
 
         this.signer = AsymmetricFactory.getByName(this.signType);
         this.verifier = VerifierFactory.getByName(this.signType);
@@ -204,6 +208,26 @@ public class DefaultDouyinpayClient implements DouyinpayClient {
             return this;
         }
 
+        public AutoRSABuilder okHttpClient(OkHttpClient okHttpClient) {
+            cb.okHttpClient(okHttpClient);
+            return this;
+        }
+
+        public AutoRSABuilder connectTimeoutMs(int connectTimeoutMs) {
+            cb.connectTimeoutMs(connectTimeoutMs);
+            return this;
+        }
+
+        public AutoRSABuilder readTimeoutMs(int readTimeoutMs) {
+            cb.readTimeoutMs(readTimeoutMs);
+            return this;
+        }
+
+        public AutoRSABuilder writeTimeoutMs(int writeTimeoutMs) {
+            cb.writeTimeoutMs(writeTimeoutMs);
+            return this;
+        }
+
         public DefaultDouyinpayClient build() {
             AutoPlatformCertificateConfig config = cb.build();
             return new DefaultDouyinpayClient(config);
@@ -240,6 +264,26 @@ public class DefaultDouyinpayClient implements DouyinpayClient {
             return this;
         }
 
+        public AutoSM2Builder okHttpClient(OkHttpClient okHttpClient) {
+            cb.okHttpClient(okHttpClient);
+            return this;
+        }
+
+        public AutoSM2Builder connectTimeoutMs(int connectTimeoutMs) {
+            cb.connectTimeoutMs(connectTimeoutMs);
+            return this;
+        }
+
+        public AutoSM2Builder readTimeoutMs(int readTimeoutMs) {
+            cb.readTimeoutMs(readTimeoutMs);
+            return this;
+        }
+
+        public AutoSM2Builder writeTimeoutMs(int writeTimeoutMs) {
+            cb.writeTimeoutMs(writeTimeoutMs);
+            return this;
+        }
+
         public DefaultDouyinpayClient build() {
             AutoPlatformCertificateConfig config = cb.build();
             return new DefaultDouyinpayClient(config);
@@ -262,7 +306,11 @@ public class DefaultDouyinpayClient implements DouyinpayClient {
         this.writeTimeout = config.getWriteTimeout();
         this.maxClockOffsetSeconds = config.getMaxClockOffsetSeconds();
 
-        defaultOkHttpClient = new DefaultHttpClientBuilder().readTimeoutMs(this.readTimeout).connectTimeoutMs(this.connectTimeout).writeTimeoutMs(this.writeTimeout).build();
+        defaultOkHttpClient = new DefaultHttpClientBuilder()
+                .okHttpClient(config.getOkHttpClient())
+                .readTimeoutMs(this.readTimeout)
+                .connectTimeoutMs(this.connectTimeout)
+                .writeTimeoutMs(this.writeTimeout).build();
 
         this.signer = AsymmetricFactory.getByName(this.signType);
         this.verifier = VerifierFactory.getByName(this.signType, config.getCertificateProvider());
@@ -489,6 +537,23 @@ public class DefaultDouyinpayClient implements DouyinpayClient {
                                   String encryptKey,
                                   String merchantSerialNumber
     ) {
+        this(mchId, signType, encryptType, praticalPrivateKey, encryptKey, merchantSerialNumber,
+                new DefaultHttpClientBuilder().readTimeoutMs(15000).connectTimeoutMs(3000)
+                        .writeTimeoutMs(15000).build());
+    }
+
+    /**
+     * 平台证书下载专用客户端，保留传入的网络配置和超时，禁止重定向及业务请求。
+     * 自动证书接入应在 {@link AutoRSABuilder} 或 {@link AutoSM2Builder} 上设置网络客户端。
+     */
+    @Deprecated
+    public DefaultDouyinpayClient(String mchId,
+                                  String signType,
+                                  String encryptType,
+                                  String praticalPrivateKey,
+                                  String encryptKey,
+                                  String merchantSerialNumber,
+                                  OkHttpClient okHttpClient) {
         this.mchId = requireNonNull(mchId);
         this.signType = requireNonNull(signType);
         this.encryptType = requireNonNull(encryptType);
@@ -497,7 +562,7 @@ public class DefaultDouyinpayClient implements DouyinpayClient {
         this.encryptKey = requireNonNull(encryptKey);
         this.encryptor = SymmetricFactory.getByName(encryptType);
         this.merchantSerialNumber = requireNonNull(merchantSerialNumber);
-        this.defaultOkHttpClient = new DefaultHttpClientBuilder().readTimeoutMs(this.readTimeout).connectTimeoutMs(this.connectTimeout).writeTimeoutMs(this.writeTimeout).build()
+        this.defaultOkHttpClient = new DefaultHttpClientBuilder().okHttpClient(requireNonNull(okHttpClient)).build()
                 .newBuilder().followRedirects(false).followSslRedirects(false).build();
         this.certificateDownloadOnly = true;
     }
