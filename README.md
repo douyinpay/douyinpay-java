@@ -56,51 +56,35 @@ SDK 在验签通过后检查应答和回调的时间戳，默认允许与本机�
 
 接口的使用方法可以参考 `src/test/java/com/douyinpay/api/indirectmerchant` 下的测试用例。
 
-## OkHttp 版本兼容
+## 网络客户端构建
 
-SDK 默认依赖保持 OkHttp 4.10.0，Java 编译目标为 Java 8。已验证兼容 OkHttp 3.8.1、3.9.1、3.14.9 的初始化、业务请求、上传和自动证书下载/刷新；商户保留这些版本时，无需修改原初始化方式或传入自定义客户端。
+### 默认客户端与版本兼容
 
-在商户 `pom.xml` 的 `project` 节点下增加以下配置；已有 `dependencyManagement` 时合并依赖项，原 SDK 安装依赖保持不变：
+`DefaultDouyinpayClient` 默认依赖 OkHttp **4.10.0**。商户可在项目中运行 `mvn dependency:tree -Dincludes=com.squareup.okhttp3:okhttp` 查看实际使用的版本：
 
-```xml
-<dependencyManagement>
-    <dependencies>
-        <dependency>
-            <groupId>com.squareup.okhttp3</groupId>
-            <artifactId>okhttp</artifactId>
-            <version>3.8.1</version>
-        </dependency>
-    </dependencies>
-</dependencyManagement>
-```
+- **4.10.0**：直接按下方示例初始化，无需额外配置。
+- **高于 3.3.0 的其他版本**：使用包含兼容改动的 SDK，保留项目现有 OkHttp 版本，按同一示例接入，无需升级或注入客户端。
+- **3.3.0 及更早版本**：不在上述兼容范围内，接入前请单独验证。
 
-使用 3.9.1 或 3.14.9 时替换示例版本，通过 `mvn dependency:tree` 确认最终 OkHttp、Okio 版本。验证中 3.8.1、3.9.1 对应 Okio 1.13.0，3.14.9 对应 Okio 1.17.2。其他版本及与其他 SDK 共存的依赖组合需单独确认。
+### 接入示例：RSA 自动证书模式
 
-## 可选代理配置
-
-使用[商户接入文档](https://pay.douyinpay.com/wiki/639fd757f4a57b0226bb2066/697711935103cd0539a38749)中的 `AutoRSAConfigBuilder` 初始化时，需要代理或自定义网络配置才增加以下代码；不需要时保留原示例。新增接口需使用包含本次改造的 SDK 版本。
-
-先在创建 `autoConfig` 之前构建网络客户端：
+引入包含兼容改动的 `io.github.douyinpay:douyinpay-java` 后，使用商户号、商户证书序列号、商户私钥和接口加密密钥初始化：
 
 ```java
-import okhttp3.OkHttpClient;
-import java.net.InetSocketAddress;
-import java.net.Proxy;
+import com.douyinpay.api.DefaultDouyinpayClient;
+import com.douyinpay.define.AutoPlatformCertificateConfig;
+import com.douyinpay.define.AutoPlatformCertificateConfig.AutoRSAConfigBuilder;
 
-OkHttpClient networkClient = new OkHttpClient.Builder()
-        .proxy(new Proxy(Proxy.Type.HTTP,
-                new InetSocketAddress("proxy.example.com", 8080)))
-        .build();
-```
-
-然后在原构建链的 `.encryptKey(...)` 之后、`.build()` 之前增加一行，其他商户参数保持原样：
-
-```java
+AutoPlatformCertificateConfig autoConfig = new AutoRSAConfigBuilder()
+        .mchId(MCHID)
+        .merchantSerialNumber(MERCHANT_SERIAL_NO)
+        .privateKey(MERCHANT_PRIVATE_KEY)
         .encryptKey(ENCRYPT_KEY)
-        .okHttpClient(networkClient) // 新增：在 build 前配置
+        // 如需复用已有客户端（例如已配置代理），取消下一行注释：
+        // .okHttpClient(existingOkHttpClient)
         .build();
+
+DefaultDouyinpayClient client = new DefaultDouyinpayClient(autoConfig);
 ```
 
-代理地址和端口替换为实际值。`build()` 会立即下载证书，业务请求、文件上传、首次证书下载及后台刷新均复用该网络配置。后续 `DefaultDouyinpayClient(autoConfig)`、`NotificationParser(autoConfig)` 的用法不变；按“商户号 + 算法”复用自动证书配置。
-
-连接、读取、写入超时默认分别为 3000、15000、15000 毫秒。SDK 非负配置覆盖自定义客户端超时，0 表示不设该项超时，负数保留客户端设置；需要保留时，在 `build()` 前将对应的 `connectTimeoutMs`、`readTimeoutMs`、`writeTimeoutMs` 设为 -1。
+只有需要复用代理等网络配置时，才传入项目已有的 `OkHttpClient`。`build()` 会下载平台证书，因此需在调用前注入。
