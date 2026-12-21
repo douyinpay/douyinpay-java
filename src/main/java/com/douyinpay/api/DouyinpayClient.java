@@ -2,7 +2,7 @@ package com.douyinpay.api;
 
 public interface DouyinpayClient {
 
-    public final String ClientVersion = "JAVA-v1.0.13";
+    public final String ClientVersion = "JAVA-v1.0.15";
 
     /**
      * 发送HTTP请求

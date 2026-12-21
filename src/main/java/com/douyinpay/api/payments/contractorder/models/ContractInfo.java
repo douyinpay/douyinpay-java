@@ -68,6 +68,14 @@ public class ContractInfo {
      */
     @SerializedName("contract_ext")
     private String contractExt;
+    /**
+     * 字段含义：周期扣款参数。
+     * 格式规则：对象。
+     * 业务规则：抖音支付根据传入参数向用户展示信息，并对发起扣款的时间、金额、次数等规则做相应限制；周期扣款业务「正价期参数」必传，存在首期或体验期优惠活动时「优惠期参数」必传；若不能满足业务场景诉求，请联系运营线下申请。
+     * 示例：{"normal_period_info":{"period_type":"MONTH","period_count":1,"renew_amount":{"currency":"CNY","total":1990}},"discount_period_info":{"discount_activity_type":"TRIAL_OFFER","discount_period_type":"DAY","discount_period_count":7,"discount_amount":{"currency":"CNY","total":200}}}
+     */
+    @SerializedName("period_rule_info")
+    private PeriodRuleInfo periodRuleInfo;
 
     public String getContractMerchantId() {
         return contractMerchantId;
@@ -133,6 +141,14 @@ public class ContractInfo {
         this.contractExt = contractExt;
     }
 
+    public PeriodRuleInfo getPeriodRuleInfo() {
+        return periodRuleInfo;
+    }
+
+    public void setPeriodRuleInfo(PeriodRuleInfo periodRuleInfo) {
+        this.periodRuleInfo = periodRuleInfo;
+    }
+
     @Override
     public String toString() {
         StringBuilder sb = new StringBuilder();
@@ -146,6 +162,7 @@ public class ContractInfo {
                 .append("\n");
         sb.append("    contractNotifyUrl: ").append(StringUtil.toIndentedString(contractNotifyUrl)).append("\n");
         sb.append("    contractExt: ").append(StringUtil.toIndentedString(contractExt)).append("\n");
+        sb.append("    periodRuleInfo: ").append(StringUtil.toIndentedString(periodRuleInfo)).append("\n");
         sb.append("}");
         return sb.toString();
     }
