@@ -2,6 +2,7 @@ package com.douyinpay.define;
 
 import com.douyinpay.exception.DouyinpayException;
 import com.douyinpay.util.PemUtil;
+import okhttp3.OkHttpClient;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -73,6 +74,12 @@ public class GlobalConfig {
     private Map<String, String> customHeaders;
 
     /**
+     * 自定义网络客户端
+     * null 使用默认客户端。
+     */
+    private OkHttpClient okHttpClient;
+
+    /**
      * 连接超时，单位：毫秒
      */
     private int connectTimeout = 3000;
@@ -125,6 +132,18 @@ public class GlobalConfig {
 
     public void setCustomHeaders(Map<String, String> customHeaders) {
         this.customHeaders = customHeaders == null ? null : new HashMap<>(customHeaders);
+    }
+
+    public OkHttpClient getOkHttpClient() {
+        return okHttpClient;
+    }
+
+    /**
+     * 在构造客户端前设置网络客户端。SDK 超时配置非负时覆盖传入客户端的对应超时。
+     * null 使用默认客户端。
+     */
+    public void setOkHttpClient(OkHttpClient okHttpClient) {
+        this.okHttpClient = okHttpClient;
     }
 
     public int getConnectTimeout() {

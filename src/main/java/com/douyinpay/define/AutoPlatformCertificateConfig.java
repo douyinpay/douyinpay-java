@@ -7,8 +7,10 @@ import com.douyinpay.component.crypto.AutoSm2Verifier;
 import com.douyinpay.component.crypto.IVerifier;
 import com.douyinpay.component.crypto.RsaVerifier;
 import com.douyinpay.component.crypto.Sm2Verifier;
+import com.douyinpay.component.http.DefaultHttpClientBuilder;
 import com.douyinpay.exception.DouyinpayException;
 import com.douyinpay.util.PemUtil;
+import okhttp3.OkHttpClient;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -69,6 +71,12 @@ public final class AutoPlatformCertificateConfig {
     private CertificateProvider certificateProvider;
 
     /**
+     * 自定义网络客户端
+     * null 使用默认客户端。
+     */
+    private OkHttpClient okHttpClient;
+
+    /**
      * 连接超时，单位：毫秒
      */
     private int connectTimeout = 3000;
@@ -93,6 +101,32 @@ public final class AutoPlatformCertificateConfig {
         // 二选一
         private String privateKey;
         private String privateKeyPath;
+
+        private OkHttpClient okHttpClient;
+        private int connectTimeoutMs = 3000;
+        private int readTimeoutMs = 15000;
+        private int writeTimeoutMs = 15000;
+
+        /** 必须在 build 前设置，首次下载和后台刷新使用此网络配置。 */
+        public AutoSM2ConfigBuilder okHttpClient(OkHttpClient okHttpClient) {
+            this.okHttpClient = okHttpClient;
+            return this;
+        }
+
+        public AutoSM2ConfigBuilder connectTimeoutMs(int connectTimeoutMs) {
+            this.connectTimeoutMs = connectTimeoutMs;
+            return this;
+        }
+
+        public AutoSM2ConfigBuilder readTimeoutMs(int readTimeoutMs) {
+            this.readTimeoutMs = readTimeoutMs;
+            return this;
+        }
+
+        public AutoSM2ConfigBuilder writeTimeoutMs(int writeTimeoutMs) {
+            this.writeTimeoutMs = writeTimeoutMs;
+            return this;
+        }
 
 
         public AutoSM2ConfigBuilder mchId(String mchId) {
@@ -141,12 +175,18 @@ public final class AutoPlatformCertificateConfig {
             config.setEncryptKey(encryptKey);
             config.setPrivateKey(privateKey);
             config.setPrivateKeyPath(privateKeyPath);
+            config.setConnectTimeout(connectTimeoutMs);
+            config.setReadTimeout(readTimeoutMs);
+            config.setWriteTimeout(writeTimeoutMs);
+            config.okHttpClient = new DefaultHttpClientBuilder().okHttpClient(okHttpClient)
+                    .connectTimeoutMs(connectTimeoutMs).readTimeoutMs(readTimeoutMs)
+                    .writeTimeoutMs(writeTimeoutMs).build();
             config.setCertificateProvider(
                     new AutoCertificateProvider.Builder()
                             .merchantId(mchId)
                             .signType(Constants.SIGN_TYPE_SM2)
                             .encryptKey(encryptKey)
-                            .douyinpayClient(new DefaultDouyinpayClient(mchId, Constants.SIGN_TYPE_SM2, Constants.ENCRYPT_TYPE_SM4, config.praticalPrivateKey(), encryptKey, merchantSerialNumber))
+                            .douyinpayClient(new DefaultDouyinpayClient(mchId, Constants.SIGN_TYPE_SM2, Constants.ENCRYPT_TYPE_SM4, config.praticalPrivateKey(), encryptKey, merchantSerialNumber, config.okHttpClient))
                             .build());
 
             return config;
@@ -162,6 +202,32 @@ public final class AutoPlatformCertificateConfig {
         // 二选一
         private String privateKey;
         private String privateKeyPath;
+
+        private OkHttpClient okHttpClient;
+        private int connectTimeoutMs = 3000;
+        private int readTimeoutMs = 15000;
+        private int writeTimeoutMs = 15000;
+
+        /** 必须在 build 前设置，首次下载和后台刷新使用此网络配置。 */
+        public AutoRSAConfigBuilder okHttpClient(OkHttpClient okHttpClient) {
+            this.okHttpClient = okHttpClient;
+            return this;
+        }
+
+        public AutoRSAConfigBuilder connectTimeoutMs(int connectTimeoutMs) {
+            this.connectTimeoutMs = connectTimeoutMs;
+            return this;
+        }
+
+        public AutoRSAConfigBuilder readTimeoutMs(int readTimeoutMs) {
+            this.readTimeoutMs = readTimeoutMs;
+            return this;
+        }
+
+        public AutoRSAConfigBuilder writeTimeoutMs(int writeTimeoutMs) {
+            this.writeTimeoutMs = writeTimeoutMs;
+            return this;
+        }
 
 
         public AutoRSAConfigBuilder mchId(String mchId) {
@@ -210,12 +276,18 @@ public final class AutoPlatformCertificateConfig {
             config.setEncryptKey(encryptKey);
             config.setPrivateKey(privateKey);
             config.setPrivateKeyPath(privateKeyPath);
+            config.setConnectTimeout(connectTimeoutMs);
+            config.setReadTimeout(readTimeoutMs);
+            config.setWriteTimeout(writeTimeoutMs);
+            config.okHttpClient = new DefaultHttpClientBuilder().okHttpClient(okHttpClient)
+                    .connectTimeoutMs(connectTimeoutMs).readTimeoutMs(readTimeoutMs)
+                    .writeTimeoutMs(writeTimeoutMs).build();
             config.setCertificateProvider(
                     new AutoCertificateProvider.Builder()
                             .merchantId(mchId)
                             .signType(Constants.SIGN_TYPE_RSA)
                             .encryptKey(encryptKey)
-                            .douyinpayClient(new DefaultDouyinpayClient(mchId, Constants.SIGN_TYPE_RSA, Constants.ENCRYPT_TYPE_AES, config.praticalPrivateKey(), encryptKey, merchantSerialNumber))
+                            .douyinpayClient(new DefaultDouyinpayClient(mchId, Constants.SIGN_TYPE_RSA, Constants.ENCRYPT_TYPE_AES, config.praticalPrivateKey(), encryptKey, merchantSerialNumber, config.okHttpClient))
                             .build());
 
             return config;
@@ -310,6 +382,10 @@ public final class AutoPlatformCertificateConfig {
         this.certificateProvider = certificateProvider;
     }
 
+    public OkHttpClient getOkHttpClient() {
+        return okHttpClient;
+    }
+
     public int getConnectTimeout() {
         return connectTimeout;
     }
@@ -359,4 +435,3 @@ public final class AutoPlatformCertificateConfig {
     }
 
 }
-

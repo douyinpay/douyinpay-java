@@ -55,3 +55,36 @@ SDK 在验签通过后检查应答和回调的时间戳，默认允许与本机�
 - 图片上传（`upload`）为 multipart/form-data 请求，参与签名计算的仅为 `meta` 的 JSON 串。
 
 接口的使用方法可以参考 `src/test/java/com/douyinpay/api/indirectmerchant` 下的测试用例。
+
+## 网络客户端构建
+
+### 默认客户端与版本兼容
+
+`DefaultDouyinpayClient` 默认依赖 OkHttp **4.10.0**。商户可在项目中运行 `mvn dependency:tree -Dincludes=com.squareup.okhttp3:okhttp` 查看实际使用的版本：
+
+- **4.10.0**：直接按下方示例初始化，无需额外配置。
+- **高于 3.3.0 的其他版本**：使用包含兼容改动的 SDK，保留项目现有 OkHttp 版本，按同一示例接入，无需升级或注入客户端。
+- **3.3.0 及更早版本**：不在上述兼容范围内，接入前请单独验证。
+
+### 接入示例：RSA 自动证书模式
+
+引入包含兼容改动的 `io.github.douyinpay:douyinpay-java` 后，使用商户号、商户证书序列号、商户私钥和接口加密密钥初始化：
+
+```java
+import com.douyinpay.api.DefaultDouyinpayClient;
+import com.douyinpay.define.AutoPlatformCertificateConfig;
+import com.douyinpay.define.AutoPlatformCertificateConfig.AutoRSAConfigBuilder;
+
+AutoPlatformCertificateConfig autoConfig = new AutoRSAConfigBuilder()
+        .mchId(MCHID)
+        .merchantSerialNumber(MERCHANT_SERIAL_NO)
+        .privateKey(MERCHANT_PRIVATE_KEY)
+        .encryptKey(ENCRYPT_KEY)
+        // 如需复用已有客户端（例如已配置代理），取消下一行注释：
+        // .okHttpClient(existingOkHttpClient)
+        .build();
+
+DefaultDouyinpayClient client = new DefaultDouyinpayClient(autoConfig);
+```
+
+只有需要复用代理等网络配置时，才传入项目已有的 `OkHttpClient`。`build()` 会下载平台证书，因此需在调用前注入。
